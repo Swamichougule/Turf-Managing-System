@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Login – TurfBook{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">&#9917;</div>
+      <h1>Welcome back</h1>
+      <p>Sign in to your TurfBook account</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Enter your username"
+               required autocomplete="username" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter your password"
+               required autocomplete="current-password" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="{{ url_for('auth.register') }}">Sign Up</a>
+    </div>
+
+    <div class="auth-hint">
+      <small><strong>Demo Admin:</strong> username <code>admin</code> / password <code>admin123</code></small>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Browse Turfs – TurfBook{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Find Your Turf</h1>
+    <p>Browse all available sports grounds and book instantly</p>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Sport Filter Tabs -->
+  <div class="filter-bar">
+    <a href="{{ url_for('main.turfs') }}" class="filter-btn {% if not request.args.get('sport') %}active{% endif %}">All Sports</a>
+    {% for sport in sports %}
+      <a href="{{ url_for('main.turfs') }}?sport={{ sport }}"
+         class="filter-btn {% if request.args.get('sport') == sport %}active{% endif %}">
+        {{ sport|title }}
+      </a>
+    {% endfor %}
+  </div>
+
+  {% set sport_filter = request.args.get('sport', '') %}
+  {% set filtered = turfs if not sport_filter else turfs|selectattr('sport_types', 'containing', sport_filter)|list %}
+
+  {% if turfs %}
+    <div class="turf-grid">
+      {% for turf in turfs %}
+        {% if not sport_filter or sport_filter in turf.sport_types %}
+          <div class="turf-card">
+            <div class="turf-card-img">
+              {% if turf.image_url %}
+                <img src="{{ turf.image_url }}" alt="{{ turf.name }}" loading="lazy" />
+              {% else %}
+                <div class="turf-img-placeholder">&#127944;</div>
+              {% endif %}
+              <div class="turf-price-badge">&#8377;{{ turf.price_per_hour }}/hr</div>
+              <div class="turf-available-badge">Available</div>
+            </div>
+            <div class="turf-card-body">
+              <h3>{{ turf.name }}</h3>
+              <p class="turf-location">&#128205; {{ turf.location }}</p>
+              <div class="sport-tags">
+                {% for s in turf.sport_list() %}
+                  <span class="sport-tag">{{ s|title }}</span>
+                {% endfor %}
+              </div>
+              <p class="turf-desc">{{ turf.description }}</p>
+              <div class="turf-card-footer">
+                <span class="capacity">&#128101; Up to {{ turf.capacity }} players</span>
+                {% if current_user.is_authenticated %}
+                  <a href="{{ url_for('booking.turf_detail', turf_id=turf.id) }}" class="btn btn-primary btn-sm">Book Now</a>
+                {% else %}
+                  <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Login to Book</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-card">
+      <div class="empty-icon">&#127944;</div>
+      <h3>No turfs available</h3>
+      <p>Check back soon – new turfs are being added regularly.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

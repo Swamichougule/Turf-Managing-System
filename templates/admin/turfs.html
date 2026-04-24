@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Manage Turfs – Admin{% endblock %}
+
+{% block content %}
+<div class="page-header admin-header">
+  <div class="container">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <h1>Manage Turfs</h1>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline btn-sm">&larr; Dashboard</a>
+      </div>
+      <a href="{{ url_for('admin.add_turf') }}" class="btn btn-primary">+ Add New Turf</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  {% if turfs %}
+    <div class="turf-admin-grid">
+      {% for turf in turfs %}
+        <div class="turf-admin-card {% if not turf.is_available %}turf-unavailable{% endif %}">
+          {% if turf.image_url %}
+            <img src="{{ turf.image_url }}" alt="{{ turf.name }}" class="turf-admin-img" />
+          {% endif %}
+          <div class="turf-admin-body">
+            <div class="turf-admin-head">
+              <h3>{{ turf.name }}</h3>
+              {% if turf.is_available %}
+                <span class="status-badge status-approved">Active</span>
+              {% else %}
+                <span class="status-badge status-rejected">Inactive</span>
+              {% endif %}
+            </div>
+            <p class="turf-location">&#128205; {{ turf.location }}</p>
+            <div class="sport-tags">
+              {% for s in turf.sport_list() %}<span class="sport-tag">{{ s|title }}</span>{% endfor %}
+            </div>
+            <div class="turf-admin-meta">
+              <span>&#8377;{{ turf.price_per_hour }}/hr</span>
+              <span>&#128101; {{ turf.capacity }}</span>
+              <span>&#128197; {{ turf.bookings|length }} bookings</span>
+            </div>
+          </div>
+          <div class="turf-admin-actions">
+            <a href="{{ url_for('admin.edit_turf', turf_id=turf.id) }}" class="btn btn-outline btn-sm">Edit</a>
+            <form method="POST" action="{{ url_for('admin.delete_turf', turf_id=turf.id) }}"
+                  onsubmit="return confirm('Delete {{ turf.name }}?');" style="display:inline;">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-card">
+      <div class="empty-icon">&#9917;</div>
+      <h3>No turfs yet</h3>
+      <a href="{{ url_for('admin.add_turf') }}" class="btn btn-primary">Add First Turf</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

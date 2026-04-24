@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Users – Admin{% endblock %}
+
+{% block content %}
+<div class="page-header admin-header">
+  <div class="container">
+    <h1>Registered Users</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">&larr; Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Bookings</th>
+          <th>Joined</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.phone or '—' }}</td>
+          <td>
+            {% if u.role == 'admin' %}
+              <span class="status-badge status-approved">Admin</span>
+            {% else %}
+              <span class="status-badge status-pending">User</span>
+            {% endif %}
+          </td>
+          <td>{{ u.bookings|length }}</td>
+          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

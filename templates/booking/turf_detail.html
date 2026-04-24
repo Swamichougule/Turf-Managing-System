@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Book {{ turf.name }} – TurfBook{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px;">
+  <!-- Turf Info -->
+  <div class="turf-detail-header">
+    {% if turf.image_url %}
+      <img src="{{ turf.image_url }}" alt="{{ turf.name }}" class="turf-detail-img" />
+    {% endif %}
+    <div class="turf-detail-info">
+      <h1>{{ turf.name }}</h1>
+      <p class="turf-location">&#128205; {{ turf.location }}</p>
+      <div class="sport-tags">
+        {% for s in turf.sport_list() %}<span class="sport-tag">{{ s|title }}</span>{% endfor %}
+      </div>
+      <p>{{ turf.description }}</p>
+      <div class="turf-meta-row">
+        <span>&#128101; Capacity: {{ turf.capacity }}</span>
+        <span class="price-highlight">&#8377;{{ turf.price_per_hour }}/hr</span>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.is_authenticated %}
+  <!-- Booking Form -->
+  <div class="card">
+    <div class="card-header"><h2>Reserve This Turf</h2></div>
+    <form method="POST" action="{{ url_for('booking.create_booking', turf_id=turf.id) }}"
+          id="bookingForm" class="booking-form">
+
+      <!-- Row 1: Sport & Date -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sport">Sport *</label>
+          <select name="sport" id="sport" required onchange="updatePrice()">
+            <option value="">-- Select Sport --</option>
+            {% for s in turf.sport_list() %}
+              <option value="{{ s }}">{{ s|title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="booking_date">Date *</label>
+          <input type="date" name="booking_date" id="booking_date"
+                 min="{{ now().strftime('%Y-%m-%d') if now else '' }}"
+                 required onchange="updateAvailability(); updatePrice()" />
+        </div>
+      </div>
+
+      <!-- Availability Display -->
+      <div class="availability-card" id="availabilityCard" style="display:none;">
+        <h4>Time Slot Availability</h4>
+        <div class="slot-grid" id="slotGrid">
+          <!-- Slots will be populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Row 2: Time & Duration -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="start_time">Start Time *</label>
+          <select name="start_time" id="start_time" required onchange="updatePrice()">
+            <option value="">-- Select Slot --</option>
+            {% for slot in slots %}
+              <option value="{{ slot }}">{{ slot }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="duration">Duration (hours) *</label>
+          <select name="duration" id="duration" required onchange="updatePrice()">
+            {% for h in [1, 1.5, 2, 2.5, 3, 4, 5, 6] %}
+              <option value="{{ h }}">{{ h }} hr{% if h != 1 %}s{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Extras -->
+      <div class="form-section">
+        <h3>Extras (Optional)</h3>
+
+        <div class="extras-group">
+          <label class="extras-label">Equipment</label>
+          <div class="extras-checkboxes">
+            {% for eq, price in equipment_prices.items() %}
+              <label class="checkbox-item">
+                <input type="checkbox" name="equipment" value="{{ eq }}"
+                       onchange="updatePrice()" />
+                <span>{{ eq|title }} <small>(+&#8377;{{ price }})</small></span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="extras-group">
+          <label for="water_bottles">Water Bottles <small>(+&#8377;{{ water_price }} each)</small></label>
+          <input type="number" name="water_bottles" id="water_bottles"
+                 min="0" max="10" value="0" onchange="updatePrice()" style="width:80px;" />
+        </div>
+
+        <div class="extras-group">
+          <label class="extras-label">Facilities</label>
+          <div class="extras-checkboxes">
+            <label class="checkbox-item">
+              <input type="checkbox" name="lighting" value="1" onchange="updatePrice()" />
+              <span>&#128161; Lighting <small>(+&#8377;{{ lighting_price }})</small></span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="coach" value="1" onchange="updatePrice()" />
+              <span>&#127947; Coach <small>(+&#8377;{{ coach_price }})</small></span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="locker" value="1" onchange="updatePrice()" />
+              <span>&#128274; Locker <small>(+&#8377;{{ locker_price }})</small></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="form-section">
+        <h3>Payment Method</h3>
+        <div class="payment-options">
+          <label class="radio-item">
+            <input type="radio" name="payment_method" value="upi" checked />
+            <span>&#128241; UPI</span>
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="payment_method" value="card" />
+            <span>&#128179; Card</span>
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="payment_method" value="wallet" />
+            <span>&#128176; Wallet</span>
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="payment_method" value="cash" />
+            <span>&#128181; Cash at Venue</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-group">
+        <label for="notes">Notes (optional)</label>
+        <textarea name="notes" id="notes" rows="2"
+                  placeholder="Any special requests?"></textarea>
+      </div>
+
+      <!-- Price Summary (live) -->
+      <div class="price-summary" id="priceSummary">
+        <div class="price-row"><span>Turf (base)</span><span id="basePrice">&#8377;0</span></div>
+        <div class="price-row"><span>Extras</span><span id="extrasPrice">&#8377;0</span></div>
+        <div class="price-row price-total"><span>Total</span><span id="totalPrice">&#8377;0</span></div>
+        <small class="price-note">* Payment is simulated for demo purposes.</small>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Confirm &amp; Pay</button>
+    </form>
+  </div>
+
+  {% else %}
+    <div class="empty-card">
+      <h3>Login to Book</h3>
+      <p>You need to be signed in to make a booking.</p>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-outline" style="margin-left:8px;">Register</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const TURF_ID         = {{ turf.id }};
+  const PRICE_PER_HOUR  = {{ turf.price_per_hour }};
+
+  // Equipment prices embedded from server
+  const EQ_PRICES = {{ equipment_prices | tojson }};
+  const WATER_P   = {{ water_price }};
+  const LIGHT_P   = {{ lighting_price }};
+  const COACH_P   = {{ coach_price }};
+  const LOCKER_P  = {{ locker_price }};
+
+  function updateAvailability() {
+    const date = document.getElementById('booking_date').value;
+    if (!date) return;
+
+    fetch('{{ url_for("booking.check_availability", turf_id=turf.id) }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ booking_date: date })
+    })
+    .then(res => res.json())
+    .then(data => {
+      const booked = data.booked_slots;
+      const slotGrid = document.getElementById('slotGrid');
+      slotGrid.innerHTML = '';
+
+      for (let h = 7; h < 22; h++) {
+        const slot = String(h).padStart(2, '0') + ':00';
+        const isBooked = booked.includes(slot);
+        
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-btn ' + (isBooked ? 'slot-booked' : 'slot-available');
+        btn.textContent = slot;
+        btn.disabled = isBooked;
+        btn.title = isBooked ? 'Booked' : 'Available';
+        slotGrid.appendChild(btn);
+      }
+
+      document.getElementById('availabilityCard').style.display = 'block';
+    });
+  }
+
+  function updatePrice() {
+    const duration = parseFloat(document.getElementById('duration').value) || 0;
+    let base   = PRICE_PER_HOUR * duration;
+    let extras = 0;
+
+    // Equipment
+    document.querySelectorAll('input[name="equipment"]:checked').forEach(el => {
+      extras += EQ_PRICES[el.value] || 0;
+    });
+
+    // Water bottles
+    extras += (parseInt(document.getElementById('water_bottles').value) || 0) * WATER_P;
+
+    // Facilities
+    if (document.querySelector('input[name="lighting"]:checked')) extras += LIGHT_P;
+    if (document.querySelector('input[name="coach"]:checked'))    extras += COACH_P;
+    if (document.querySelector('input[name="locker"]:checked'))   extras += LOCKER_P;
+
+    document.getElementById('basePrice').textContent   = '₹' + base.toFixed(0);
+    document.getElementById('extrasPrice').textContent = '₹' + extras.toFixed(0);
+    document.getElementById('totalPrice').textContent  = '₹' + (base + extras).toFixed(0);
+  }
+
+  // Set min date to today
+  document.getElementById('booking_date').min = new Date().toISOString().split('T')[0];
+
+  // Initialize price on load
+  updatePrice();
+</script>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if turf %}Edit Turf{% else %}Add Turf{% endif %} – Admin{% endblock %}
+
+{% block content %}
+<div class="page-header admin-header">
+  <div class="container">
+    <h1>{% if turf %}Edit Turf{% else %}Add New Turf{% endif %}</h1>
+    <a href="{{ url_for('admin.turfs') }}" class="btn btn-outline">&larr; Back to Turfs</a>
+  </div>
+</div>
+
+<div class="container" style="max-width: 700px;">
+  <div class="card">
+    <form method="POST"
+          action="{% if turf %}{{ url_for('admin.edit_turf', turf_id=turf.id) }}{% else %}{{ url_for('admin.add_turf') }}{% endif %}"
+          class="booking-form">
+
+      <div class="form-group">
+        <label for="name">Turf Name *</label>
+        <input type="text" id="name" name="name" required
+               value="{{ turf.name if turf else '' }}"
+               placeholder="e.g. Green Acres Football Ground" />
+      </div>
+
+      <div class="form-group">
+        <label for="location">Location *</label>
+        <input type="text" id="location" name="location" required
+               value="{{ turf.location if turf else '' }}"
+               placeholder="e.g. Sector 12, Mumbai" />
+      </div>
+
+      <div class="form-group">
+        <label>Sports Available *</label>
+        <div class="extras-checkboxes">
+          {% set current_sports = turf.sport_list() if turf else [] %}
+          {% for sport in ['football', 'cricket', 'badminton', 'basketball', 'tennis', 'volleyball', 'hockey', 'kabaddi'] %}
+            <label class="checkbox-item">
+              <input type="checkbox" name="sport_types" value="{{ sport }}"
+                     {% if sport in current_sports %}checked{% endif %} />
+              <span>{{ sport|title }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="price_per_hour">Price per Hour (₹) *</label>
+          <input type="number" id="price_per_hour" name="price_per_hour" required
+                 min="0" step="50"
+                 value="{{ turf.price_per_hour if turf else '' }}"
+                 placeholder="500" />
+        </div>
+        <div class="form-group">
+          <label for="capacity">Capacity (players) *</label>
+          <input type="number" id="capacity" name="capacity" required
+                 min="1" max="100"
+                 value="{{ turf.capacity if turf else 10 }}" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="image_url">Image URL</label>
+        <input type="url" id="image_url" name="image_url"
+               value="{{ turf.image_url if turf else '' }}"
+               placeholder="https://..." />
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"
+                  placeholder="Describe the turf facilities…">{{ turf.description if turf else '' }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-item" style="font-size:1rem;">
+          <input type="checkbox" name="is_available" value="1"
+                 {% if not turf or turf.is_available %}checked{% endif %} />
+          <span>Mark as Available (visible to users)</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">
+        {% if turf %}Save Changes{% else %}Add Turf{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

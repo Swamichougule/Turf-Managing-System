@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard – TurfBook{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>My Dashboard</h1>
+    <p>Welcome back, {{ current_user.username }}! Manage your bookings here.</p>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Stats Row -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-label">Total Bookings</div>
+    </div>
+    <div class="stat-card stat-warning">
+      <div class="stat-value">{{ stats.pending }}</div>
+      <div class="stat-label">Pending</div>
+    </div>
+    <div class="stat-card stat-success">
+      <div class="stat-value">{{ stats.approved }}</div>
+      <div class="stat-label">Approved</div>
+    </div>
+    <div class="stat-card stat-info">
+      <div class="stat-value">&#8377;{{ stats.total_spent|int }}</div>
+      <div class="stat-label">Total Spent</div>
+    </div>
+  </div>
+
+  <div class="section-header" style="margin-top: 2rem;">
+    <h2>Your Bookings</h2>
+    <a href="{{ url_for('main.turfs') }}" class="btn btn-primary">+ New Booking</a>
+  </div>
+
+  {% if bookings %}
+    <div class="booking-list">
+      {% for b in bookings %}
+        <div class="booking-card status-{{ b.status }}">
+          <div class="booking-card-header">
+            <div>
+              <span class="booking-id">#{{ b.id }}</span>
+              <strong>{{ b.turf.name }}</strong>
+            </div>
+            <span class="status-badge status-{{ b.status }}">{{ b.status|title }}</span>
+          </div>
+          <div class="booking-card-body">
+            <div class="booking-info-row">
+              <span>&#128197; {{ b.booking_date }}</span>
+              <span>&#9200; {{ b.start_time }} – {{ b.end_time }}</span>
+              <span>&#127944; {{ b.sport|title }}</span>
+              <span>&#128205; {{ b.turf.location }}</span>
+            </div>
+            {% if b.equipment_list() or b.extras_water or b.extra_lighting or b.extra_coach or b.extra_locker %}
+              <div class="booking-extras">
+                {% for eq in b.equipment_list() %}
+                  <span class="extra-tag">{{ eq|title }}</span>
+                {% endfor %}
+                {% if b.extras_water %}<span class="extra-tag">&#128167; x{{ b.extras_water }} Water</span>{% endif %}
+                {% if b.extra_lighting %}<span class="extra-tag">&#128161; Lighting</span>{% endif %}
+                {% if b.extra_coach %}<span class="extra-tag">&#127947; Coach</span>{% endif %}
+                {% if b.extra_locker %}<span class="extra-tag">&#128274; Locker</span>{% endif %}
+              </div>
+            {% endif %}
+          </div>
+          <div class="booking-card-footer">
+            <div class="booking-price">
+              <span>Base: &#8377;{{ b.base_price|int }}</span>
+              {% if b.extras_price %}<span>Extras: &#8377;{{ b.extras_price|int }}</span>{% endif %}
+              <strong>Total: &#8377;{{ b.total_price|int }}</strong>
+            </div>
+            <a href="{{ url_for('booking.booking_detail', booking_id=b.id) }}" class="btn btn-outline btn-sm">View Details</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-card">
+      <div class="empty-icon">&#128197;</div>
+      <h3>No bookings yet</h3>
+      <p>Find a turf and make your first booking!</p>
+      <a href="{{ url_for('main.turfs') }}" class="btn btn-primary">Browse Turfs</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Booking #{{ booking.id }} – TurfBook{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 700px;">
+  <div class="page-back">
+    <a href="{{ url_for('main.dashboard') }}">&larr; Back to Dashboard</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Booking #{{ booking.id }}</h2>
+      <span class="status-badge status-{{ booking.status }}">{{ booking.status|title }}</span>
+    </div>
+
+    <div class="detail-section">
+      <h3>&#128205; Turf</h3>
+      <p><strong>{{ booking.turf.name }}</strong></p>
+      <p>{{ booking.turf.location }}</p>
+    </div>
+
+    <div class="detail-section">
+      <h3>&#128197; Schedule</h3>
+      <div class="detail-row">
+        <span>Date</span><span>{{ booking.booking_date }}</span>
+      </div>
+      <div class="detail-row">
+        <span>Time</span><span>{{ booking.start_time }} – {{ booking.end_time }}</span>
+      </div>
+      <div class="detail-row">
+        <span>Duration</span><span>{{ booking.duration_hours }} hr(s)</span>
+      </div>
+      <div class="detail-row">
+        <span>Sport</span><span>{{ booking.sport|title }}</span>
+      </div>
+    </div>
+
+    {% if booking.equipment_list() or booking.extras_water or booking.extra_lighting or booking.extra_coach or booking.extra_locker %}
+    <div class="detail-section">
+      <h3>&#127914; Extras</h3>
+      {% for eq in booking.equipment_list() %}
+        <div class="detail-row"><span>Equipment</span><span>{{ eq|title }}</span></div>
+      {% endfor %}
+      {% if booking.extras_water %}
+        <div class="detail-row"><span>Water Bottles</span><span>{{ booking.extras_water }}</span></div>
+      {% endif %}
+      {% if booking.extra_lighting %}
+        <div class="detail-row"><span>Lighting</span><span>Yes</span></div>
+      {% endif %}
+      {% if booking.extra_coach %}
+        <div class="detail-row"><span>Coach</span><span>Yes</span></div>
+      {% endif %}
+      {% if booking.extra_locker %}
+        <div class="detail-row"><span>Locker</span><span>Yes</span></div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="detail-section">
+      <h3>&#128176; Payment</h3>
+      <div class="detail-row"><span>Base Price</span><span>&#8377;{{ booking.base_price|int }}</span></div>
+      <div class="detail-row"><span>Extras</span><span>&#8377;{{ booking.extras_price|int }}</span></div>
+      <div class="detail-row price-total"><span><strong>Total</strong></span><span><strong>&#8377;{{ booking.total_price|int }}</strong></span></div>
+
+      {% if booking.payment %}
+        <div class="detail-row"><span>Method</span><span>{{ booking.payment.method|upper }}</span></div>
+        <div class="detail-row"><span>Payment Status</span>
+          <span class="status-badge status-{{ booking.payment.status }}">{{ booking.payment.status|title }}</span>
+        </div>
+        
+        <!-- QR Code for Online Payments -->
+        {% if booking.payment.method in ['upi', 'card', 'wallet'] %}
+          <div style="margin-top: 15px; padding: 15px; background-color: #f0f8ff; border: 2px dashed #0066cc; border-radius: 8px; text-align: center;">
+            <strong>Scan to Pay</strong>
+            <p style="margin: 10px 0; font-size: 0.9rem; color: #666;">Use any UPI/payment app to scan this QR code</p>
+            <img src="{{ url_for('booking.generate_qr_code', booking_id=booking.id) }}" alt="Payment QR Code" style="width: 250px; height: 250px; border: 1px solid #ccc; padding: 5px; background: white; border-radius: 4px;" />
+            <p style="margin-top: 10px; font-size: 0.85rem; color: #666;">Amount: <strong>&#8377;{{ booking.total_price|int }}</strong></p>
+          </div>
+        {% endif %}
+        
+        {% if booking.payment.method == 'cash' and booking.payment.status == 'pending' %}
+          <div style="margin-top: 12px; padding: 10px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
+            <strong>&#9432; Important:</strong> Payment is pending. Please pay <strong>&#8377;{{ booking.total_price|int }}</strong> at the venue on your arrival.
+          </div>
+        {% endif %}
+        
+        {% if booking.payment.transaction_id %}
+          <div class="detail-row"><span>Transaction ID</span><span><code>{{ booking.payment.transaction_id }}</code></span></div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    {% if booking.notes %}
+    <div class="detail-section">
+      <h3>&#128172; Notes</h3>
+      <p>{{ booking.notes }}</p>
+    </div>
+    {% endif %}
+
+    <div class="detail-section">
+      <p class="text-muted" style="font-size:0.85rem;">Booked on {{ booking.created_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

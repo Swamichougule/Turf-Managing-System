@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – TurfBook{% endblock %}
+
+{% block content %}
+<div class="page-header admin-header">
+  <div class="container">
+    <h1>&#128736; Admin Dashboard</h1>
+    <p>Manage turfs, bookings, and users.</p>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Stats -->
+  <div class="stats-grid stats-grid-admin">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.users }}</div>
+      <div class="stat-label">Registered Users</div>
+    </div>
+    <div class="stat-card stat-info">
+      <div class="stat-value">{{ stats.turfs }}</div>
+      <div class="stat-label">Active Turfs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.bookings }}</div>
+      <div class="stat-label">Total Bookings</div>
+    </div>
+    <div class="stat-card stat-warning">
+      <div class="stat-value">{{ stats.pending }}</div>
+      <div class="stat-label">Pending</div>
+    </div>
+    <div class="stat-card stat-success">
+      <div class="stat-value">{{ stats.approved }}</div>
+      <div class="stat-label">Approved</div>
+    </div>
+    <div class="stat-card stat-danger">
+      <div class="stat-value">&#8377;{{ stats.revenue|int }}</div>
+      <div class="stat-label">Revenue Collected</div>
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="admin-quick-links">
+    <a href="{{ url_for('admin.bookings') }}" class="admin-quick-btn">
+      <span>&#128197;</span> Manage Bookings
+      {% if stats.pending %}<span class="badge-count">{{ stats.pending }}</span>{% endif %}
+    </a>
+    <a href="{{ url_for('admin.turfs') }}" class="admin-quick-btn">
+      <span>&#9917;</span> Manage Turfs
+    </a>
+    <a href="{{ url_for('admin.add_turf') }}" class="admin-quick-btn btn-primary-quick">
+      <span>+</span> Add New Turf
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="admin-quick-btn">
+      <span>&#128101;</span> View Users
+    </a>
+  </div>
+
+  <!-- Recent Bookings -->
+  <div class="section-header" style="margin-top: 2rem;">
+    <h2>Recent Bookings</h2>
+    <a href="{{ url_for('admin.bookings') }}" class="btn btn-outline">View All</a>
+  </div>
+
+  {% if recent_bookings %}
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Turf</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Sport</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+          <tr>
+            <td>{{ b.id }}</td>
+            <td>{{ b.user.username }}</td>
+            <td>{{ b.turf.name }}</td>
+            <td>{{ b.booking_date }}</td>
+            <td>{{ b.start_time }}–{{ b.end_time }}</td>
+            <td>{{ b.sport|title }}</td>
+            <td>&#8377;{{ b.total_price|int }}</td>
+            <td><span class="status-badge status-{{ b.status }}">{{ b.status|title }}</span></td>
+            <td class="action-btns">
+              {% if b.status == 'pending' %}
+                <a href="{{ url_for('admin.approve_booking', booking_id=b.id) }}" class="btn btn-success btn-xs">Approve</a>
+                <a href="{{ url_for('admin.reject_booking', booking_id=b.id) }}" class="btn btn-danger btn-xs">Reject</a>
+              {% elif b.status == 'approved' %}
+                <a href="{{ url_for('admin.reject_booking', booking_id=b.id) }}" class="btn btn-danger btn-xs">Reject</a>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty-state">No bookings yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

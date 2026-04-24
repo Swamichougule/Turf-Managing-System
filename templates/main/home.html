@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}TurfBook – Book Your Game{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-content">
+      <h1>Find & Book Your <span class="accent">Perfect Turf</span></h1>
+      <p>Premium sports grounds for football, cricket, badminton &amp; more. Reserve your slot in minutes.</p>
+      <div class="hero-actions">
+        <a href="{{ url_for('main.turfs') }}" class="btn btn-primary btn-lg">Browse Turfs</a>
+        {% if not current_user.is_authenticated %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline btn-lg">Get Started Free</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-image-card">
+        <img src="{{ url_for('static', filename='images/cricketfootball.jpg') }}" alt="Turf Booking" loading="lazy" />
+        <div class="hero-image-caption">
+          <span>Trusted sports grounds</span>
+          <strong>Play in a safe, green turf near you.</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-badge-row">
+    <div class="hero-badge"><span>&#9917;</span> Football</div>
+    <div class="hero-badge"><span>&#127944;</span> Cricket</div>
+    <div class="hero-badge"><span>&#127992;</span> Badminton</div>
+    <div class="hero-badge"><span>&#127936;</span> Basketball</div>
+    <div class="hero-badge"><span>&#127955;</span> Tennis</div>
+  </div>
+</section>
+
+<!-- Features Strip -->
+<section class="features-strip">
+  <div class="container">
+    <div class="features-grid">
+      <div class="feature-item">
+        <div class="feature-icon">&#128197;</div>
+        <h3>Instant Booking</h3>
+        <p>Pick a date, time, and confirm in seconds.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">&#128683;</div>
+        <h3>No Double Booking</h3>
+        <p>Real-time slot availability checks.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">&#127914;</div>
+        <h3>Full Equipment</h3>
+        <p>Add bats, balls, rackets, water &amp; coaching.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">&#128176;</div>
+        <h3>Transparent Pricing</h3>
+        <p>Auto-calculated total before you confirm.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Turfs -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>Featured Turfs</h2>
+      <a href="{{ url_for('main.turfs') }}" class="btn btn-outline">View All</a>
+    </div>
+
+    {% if turfs %}
+      <div class="turf-grid">
+        {% for turf in turfs %}
+          <div class="turf-card">
+            <div class="turf-card-img">
+              {% if turf.image_url %}
+                <img src="{{ turf.image_url }}" alt="{{ turf.name }}" loading="lazy" />
+              {% else %}
+                <div class="turf-img-placeholder">&#127944;</div>
+              {% endif %}
+              <div class="turf-price-badge">&#8377;{{ turf.price_per_hour }}/hr</div>
+            </div>
+            <div class="turf-card-body">
+              <h3>{{ turf.name }}</h3>
+              <p class="turf-location">&#128205; {{ turf.location }}</p>
+              <div class="sport-tags">
+                {% for s in turf.sport_list() %}
+                  <span class="sport-tag">{{ s|title }}</span>
+                {% endfor %}
+              </div>
+              <p class="turf-desc">{{ turf.description[:100] }}{% if turf.description|length > 100 %}…{% endif %}</p>
+              <div class="turf-card-footer">
+                <span class="capacity">&#128101; Up to {{ turf.capacity }}</span>
+                <a href="{{ url_for('booking.turf_detail', turf_id=turf.id) }}" class="btn btn-primary btn-sm">Book Now</a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No turfs available at the moment. Check back soon!</p>
+    {% endif %}
+  </div>
+</section>
+
+<!-- CTA -->
+{% if not current_user.is_authenticated %}
+<section class="cta-section">
+  <div class="container">
+    <h2>Ready to play?</h2>
+    <p>Join thousands of players who book smarter with TurfBook.</p>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create Free Account</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

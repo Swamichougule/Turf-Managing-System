@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}All Bookings – Admin{% endblock %}
+
+{% block content %}
+<div class="page-header admin-header">
+  <div class="container">
+    <h1>Manage Bookings</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">&larr; Back to Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Status Filters -->
+  <div class="filter-bar">
+    <a href="{{ url_for('admin.bookings') }}" class="filter-btn {% if not status_filter %}active{% endif %}">All</a>
+    <a href="{{ url_for('admin.bookings', status='pending') }}" class="filter-btn {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+    <a href="{{ url_for('admin.bookings', status='approved') }}" class="filter-btn {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+    <a href="{{ url_for('admin.bookings', status='rejected') }}" class="filter-btn {% if status_filter == 'rejected' %}active{% endif %}">Rejected</a>
+  </div>
+
+  {% if bookings %}
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Turf</th>
+            <th>Date</th>
+            <th>Slot</th>
+            <th>Sport</th>
+            <th>Extras</th>
+            <th>Total</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+          <tr>
+            <td>{{ b.id }}</td>
+            <td>
+              <div>{{ b.user.username }}</div>
+              <small class="text-muted">{{ b.user.email }}</small>
+            </td>
+            <td>{{ b.turf.name }}</td>
+            <td>{{ b.booking_date }}</td>
+            <td>{{ b.start_time }}–{{ b.end_time }}</td>
+            <td>{{ b.sport|title }}</td>
+            <td>
+              {% set items = [] %}
+              {% for eq in b.equipment_list() %}{% set _ = items.append(eq|title) %}{% endfor %}
+              {% if b.extras_water %}{% set _ = items.append('Water x' ~ b.extras_water) %}{% endif %}
+              {% if b.extra_lighting %}{% set _ = items.append('Light') %}{% endif %}
+              {% if b.extra_coach %}{% set _ = items.append('Coach') %}{% endif %}
+              {% if b.extra_locker %}{% set _ = items.append('Locker') %}{% endif %}
+              {{ items|join(', ') or '—' }}
+            </td>
+            <td>&#8377;{{ b.total_price|int }}</td>
+            <td>
+              {% if b.payment %}
+                <span class="status-badge status-{{ b.payment.status }}">{{ b.payment.method|upper }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="status-badge status-{{ b.status }}">{{ b.status|title }}</span></td>
+            <td class="action-btns">
+              {% if b.status == 'pending' %}
+                <a href="{{ url_for('admin.approve_booking', booking_id=b.id) }}" class="btn btn-success btn-xs">&#10003;</a>
+                <a href="{{ url_for('admin.reject_booking', booking_id=b.id) }}" class="btn btn-danger btn-xs">&#10007;</a>
+              {% elif b.status == 'approved' %}
+                <a href="{{ url_for('admin.reject_booking', booking_id=b.id) }}" class="btn btn-danger btn-xs">Revoke</a>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-card">
+      <div class="empty-icon">&#128197;</div>
+      <h3>No bookings found</h3>
+      {% if status_filter %}<p>No {{ status_filter }} bookings at the moment.</p>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
