@@ -1,5 +1,5 @@
 # Turf-Managing-System
-This is a web-based Turf Management System built with Python (likely using Flask). It allows users to book sports turfs, includes admin controls for managing turfs and users, and features authentication for login/registration. The app has a clean UI with HTML templates, CSS styling, and JavaScript for interactivity.
+This is a web-based Turf Management System built with Python (likely using Flask). It allows users to book sports turfs, includes admin controls for managing turfs and users, and features authentication for login/registration. The project has a clean UI with HTML templates, CSS styling, and JavaScript for interactivity.
 A complete web-based application to simplify and digitize sports turf booking.  
 This system allows users to book turfs online, select time slots, choose sports, add extras, and manage payments easily.
 
